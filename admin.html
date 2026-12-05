@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>TFLI Trivia — Desk Host Admin</title>
+<title>TFLI Trivia — Admin Cockpit</title>
 <style>
   :root {
     --bg: #080c16;
@@ -96,8 +96,8 @@
 
 <div id="adminLoginGate" class="login-gate">
   <form class="login-card" onsubmit="handleAdminLogin(event)">
-    <h2>🔐 TFLI HOST ADMIN LOGIN</h2>
-    <p style="font-size:12px; color:var(--muted); text-align:center;">Sign in with your Google Sheet admin credentials to unlock floor controls.</p>
+    <h2>🔐 TFLI TRIVIA ADMIN LOGIN</h2>
+    <p style="font-size:12px; color:var(--muted); text-align:center;">Sign in with your credentials to unlock floor controls.</p>
     <input id="loginUser" type="text" placeholder="Admin Username (e.g. Q)" required autocomplete="username" />
     <input id="loginPass" type="password" placeholder="Admin Password" required autocomplete="current-password" />
     <button type="submit" id="loginSubmitBtn" class="btn-primary">Unlock Host Cockpit</button>
@@ -108,7 +108,7 @@
 <div id="cockpitApp" class="hidden" style="display:flex; flex-direction:column; height:100vh; overflow:hidden;">
   <div class="top-bar">
     <div class="row-flex">
-      <strong style="font-size:14px;">🎮 TFLI TRIVIA — HOST COCKPIT</strong>
+      <strong style="font-size:14px;">🎮 TFLI TRIVIA — ADMIN COCKPIT</strong>
       <span id="adminUserPill" class="status-pill" style="color:var(--gold);">Host: Q</span>
       <span id="syncStatus" class="status-pill">Connecting...</span>
     </div>
