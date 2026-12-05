@@ -571,7 +571,7 @@ async function checkServerVersion() {
 async function releaseSession(final, sidOverride) {
   const sid = sidOverride || sessionStorage.getItem("tfli_admin_sid");
   if (!sid) return { ok: true, cleared: true };
-  const url = `${SCRIPT_URL}?action=logout&sid=${encodeURIComponent(sid)}${final === true ? "&final=1" : ""}&t=${Date.now()}`;
+  const url = `${SCRIPT_URL}?action=logout&session=${encodeURIComponent(sid)}${final === true ? "&final=1" : ""}&t=${Date.now()}`;
   if (final !== true) {
     try { fetch(url, { mode: "no-cors", keepalive: true, credentials: "omit" }).catch(() => {}); } catch (e) {}
     return { ok: true, cleared: true };
@@ -592,7 +592,7 @@ async function pingSession() {
   if (!sid || document.getElementById("cockpitApp").classList.contains("hidden")) return;
   try {
     const user = sessionStorage.getItem("tfli_admin_user") || "";
-    const res = await fetch(`${SCRIPT_URL}?action=ping&sid=${encodeURIComponent(sid)}&user=${encodeURIComponent(user)}&t=${Date.now()}`);
+    const res = await fetch(`${SCRIPT_URL}?action=ping&session=${encodeURIComponent(sid)}&user=${encodeURIComponent(user)}&t=${Date.now()}`);
     const r = await res.json();
     if (sessionStorage.getItem("tfli_admin_sid") !== sid) return;
     if (!r.valid) {
@@ -605,15 +605,32 @@ async function pingSession() {
   } catch (e) { console.error("session ping failed", e); }
 }
 
+// Delete the seat FIRST (while still logged in, using the same authenticated POST the game's saves use),
+// then confirm it is gone, then log out of the page.
+async function releaseSeatNow() {
+  const sid = sessionStorage.getItem("tfli_admin_sid");
+  const key = sessionStorage.getItem("tfli_admin_key") || "";
+  const user = sessionStorage.getItem("tfli_admin_user") || "";
+  if (!sid) return { ok: true };
+  try {
+    await timedFetch(SCRIPT_URL, { method: "POST", mode: "no-cors", body: JSON.stringify({ key, sid, releaseSeat: true }) });
+  } catch (e) { return { ok: false, error: String(e) }; }
+  try {
+    const res = await fetch(`${SCRIPT_URL}?action=seat&t=${Date.now()}`);
+    const j = await res.json();
+    if (j && j.held && j.held === user) return { ok: false, error: "the Admin_Session row still shows " + j.held };
+    return { ok: true };
+  } catch (e) { return { ok: true }; }
+}
+
 async function logoutAdmin(userClicked) {
   let releaseResult = null;
-  const sid = sessionStorage.getItem("tfli_admin_sid");
-  sessionStorage.removeItem("tfli_admin_sid");
-  if (userClicked === true && sid) {
-    // Let pending saves finish first (they still carry this session id), then release the seat.
+  if (userClicked === true) {
+    // Let pending saves finish first, then delete the seat while we still have it.
     for (let i = 0; i < 25 && (saving || saveQueue.length); i++) await new Promise(r => setTimeout(r, 200));
-    releaseResult = await releaseSession(true, sid);
+    releaseResult = await releaseSeatNow();
   }
+  sessionStorage.removeItem("tfli_admin_sid");
   // Anything still queued would carry the old session id; drop it so it can't touch the seat again.
   saveQueue.length = 0;
   closeSaleModal();
@@ -624,11 +641,8 @@ async function logoutAdmin(userClicked) {
   document.getElementById("cockpitApp").classList.add("hidden");
   document.getElementById("adminLoginGate").classList.remove("hidden");
   document.getElementById("loginPass").value = "";
-  if (userClicked === true && releaseResult && !(releaseResult.ok && releaseResult.cleared && releaseResult.v)) {
-    const why = releaseResult.error ? "Request failed: " + releaseResult.error
-      : !releaseResult.v ? "The server answered, but it does not have the new logout code (version check failed). It began with: " + (releaseResult.raw || "(empty)")
-      : "The server did not free the seat. Reply: " + (releaseResult.raw || "");
-    const d = openDialog("Logout not recorded", why + " Another admin may be told you are still logged in for up to 2 minutes.");
+  if (releaseResult && !releaseResult.ok) {
+    const d = openDialog("Logout not recorded", "Could not clear your seat (" + (releaseResult.error || "unknown") + "). Another admin may be told you are still logged in for up to 2 minutes.");
     d.button("OK", "btn-primary", closeDialog);
   }
 }
@@ -697,7 +711,7 @@ async function manualSync() {
   if (await fetchFullData()) toast("Synced with the sheet.");
 }
 
-const BUILD = "2026-12-05g";
+const BUILD = "2026-12-05i";
 let autoAttempt = 0;
 let undoStack = [], actionLog = [], redoStack = [], lastCommitted = null, undoing = false;
 function snapNow() { return JSON.stringify({ players: appData.players, liveState: appData.liveState }); }
