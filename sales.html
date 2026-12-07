@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today's sales</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#07090f; --panel:rgba(24,29,46,.82); --panel-2:rgba(255,255,255,.045); --line:rgba(255,255,255,.09);
+    --text:#f4f6fc; --muted:#929bb5; --gold:#ffc84a; --green:#32d583; --red:#ff6173; --amber:#ffb454;
+    --htk:#a98bff; --ns:#4cc2ff; --rp:#32d583;
+    --display:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  /* Everything is sized in rem, and rem follows the screen, so the board looks the same on a laptop, a 1080p TV or a 4K one. */
+  html { font-size:clamp(9px, min(1.04vw, 1.85vh), 30px); }
+  html, body { height:100%; overflow:hidden; color:var(--text); background:var(--bg); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }
+  body { background:
+    radial-gradient(60rem 30rem at 8% -10%, rgba(76,120,255,.24), transparent 70%),
+    radial-gradient(50rem 28rem at 100% 0%, rgba(169,139,255,.17), transparent 70%), var(--bg); }
+
+  #frame { height:100%; display:flex; flex-direction:column; gap:1.3rem; padding:1.7rem 2.2rem 1.9rem; }
+  header { flex:none; display:flex; justify-content:space-between; align-items:flex-end; gap:2rem; }
+  h1 { font-family:var(--display); font-weight:800; font-size:3.3rem; letter-spacing:-.035em; line-height:1; }
+  .sub { margin-top:.55rem; color:var(--muted); font-size:1.15rem; }
+  .live { display:flex; align-items:center; gap:.6rem; padding:.5rem 1.05rem; border-radius:99px; background:var(--panel-2); border:1px solid var(--line); color:var(--muted); font-size:1rem; white-space:nowrap; }
+  .live i { width:.6rem; height:.6rem; border-radius:50%; background:var(--green); animation:beat 2.8s infinite; }
+  .live.stale i { background:var(--amber); animation:none; }
+  @keyframes beat { 0% { box-shadow:0 0 0 0 rgba(50,213,131,.55); } 70%, 100% { box-shadow:0 0 0 .75rem rgba(50,213,131,0); } }
+
+  #stage { flex:1; min-height:0; display:flex; flex-direction:column; gap:1.3rem; }
+
+  /* ----- Summary band ----- */
+  .hero { flex:none; display:grid; background:var(--panel); border:1px solid var(--line); border-radius:1.6rem; box-shadow:0 1.2rem 3rem rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05); }
+  .hero.sales { grid-template-columns:1.8fr 1fr 1fr 1fr 1fr; }
+  .stat.htk > b { color:var(--htk); }
+  .hero.stock { grid-template-columns:1fr 1fr 2.2fr; }
+  .stat { min-width:0; padding:1.15rem 1.8rem; display:flex; flex-direction:column; justify-content:center; gap:.3rem; border-left:1px solid var(--line); }
+  .stat:first-child { border-left:0; }
+  .stat > b { font-family:var(--display); font-weight:700; font-size:2.7rem; letter-spacing:-.03em; line-height:1.05; white-space:nowrap; }
+  .stat > b small { font-size:.52em; font-weight:600; opacity:.7; letter-spacing:0; }
+  .stat p { color:var(--muted); font-size:1.05rem; }
+  .stat.main > b { font-size:4.7rem; color:var(--gold); }
+
+  /* ----- Sales board ----- */
+  .reps { flex:1; min-height:0; display:grid; gap:1.2rem; }
+  .rep { position:relative; min-height:0; display:flex; flex-direction:column; gap:.65rem; padding:1.2rem 1.4rem 1rem; background:var(--panel); border:1px solid var(--line); border-radius:1.4rem; overflow:hidden; }
+  .rep.first { border-color:rgba(255,200,74,.45); background:linear-gradient(180deg, rgba(255,200,74,.11), var(--panel) 40%); }
+  .rep.hit { animation:hit 2.4s ease-out; }
+  @keyframes hit { 0% { box-shadow:0 0 0 0 rgba(255,200,74,.7); border-color:var(--gold); } 100% { box-shadow:0 0 0 1.2rem rgba(255,200,74,0); } }
+  .rep-h { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:.95rem; row-gap:.1rem; align-items:center; }
+  .rep-h .rank { grid-row:1 / span 2; }
+  .rank { flex:none; width:2.5rem; height:2.5rem; border-radius:50%; display:grid; place-items:center; font-family:var(--display); font-weight:800; font-size:1.25rem; background:rgba(255,255,255,.09); color:var(--muted); }
+  .first .rank { background:var(--gold); color:#231700; }
+  .second .rank { background:#c9d1e6; color:#10162a; }
+  .third .rank { background:#d99a63; color:#2a1405; }
+  .rep-h h2 { min-width:0; font-family:var(--display); font-weight:700; font-size:1.7rem; line-height:1.1; letter-spacing:-.02em; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
+  .amt { font-family:var(--display); font-weight:700; font-size:2.05rem; line-height:1.1; letter-spacing:-.02em; color:var(--green); }
+  .share { flex:none; height:.4rem; border-radius:99px; background:rgba(255,255,255,.08); overflow:hidden; }
+  .share i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg, var(--ns), var(--green)); }
+  .meta { flex:none; display:flex; flex-wrap:wrap; gap:.3rem 1.3rem; color:var(--muted); font-size:1rem; }
+  .rep ul { list-style:none; flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+  .rep li { display:flex; align-items:center; justify-content:space-between; gap:.8rem; padding:.55rem 0; border-top:1px solid var(--line); font-size:1.1rem; }
+  .rep li.fresh { animation:fresh 2.2s ease-out both; }
+  @keyframes fresh { 0% { background:rgba(255,200,74,.38); transform:translateX(-.7rem); opacity:0; } 22% { opacity:1; transform:none; } 100% { background:transparent; } }
+  .when { flex:none; display:flex; flex-direction:column; align-items:flex-end; line-height:1.2; }
+  .when b { font-weight:700; }
+  .when em { font-style:normal; color:var(--muted); font-size:.85em; }
+  .more { flex:none; min-height:1.3rem; color:var(--muted); font-size:.95rem; }
+
+  /* product + alter chip: code on the left, alter colour-coded on the right */
+  .chips { display:flex; flex-wrap:wrap; gap:.35rem; min-width:0; }
+  .chip { display:inline-flex; border-radius:.5rem; overflow:hidden; font-weight:700; font-size:1rem; background:rgba(255,255,255,.1); }
+  .chip b { padding:.15rem .55rem; font-weight:700; }
+  .chip i { font-style:normal; padding:.15rem .5rem; color:#07090f; background:#c7cde0; }
+  .a-htk i, .a-htk.tag { background:var(--htk); } .a-ns i, .a-ns.tag { background:var(--ns); } .a-rp i, .a-rp.tag { background:var(--rp); }
+
+  /* ----- Inventory board ----- */
+  .inv { flex:1; min-height:0; display:grid; gap:1.1rem; }
+  .card { min-height:0; display:flex; flex-direction:column; gap:.5rem; padding:1.1rem 1.3rem 1.05rem; background:var(--panel); border:1px solid var(--line); border-radius:1.3rem; overflow:hidden; }
+  .card h2 { flex:none; display:flex; flex-direction:column; gap:.1rem; min-width:0; white-space:nowrap; line-height:1.1; }
+  .card h2 b { font-family:var(--display); font-size:1.75rem; font-weight:800; letter-spacing:-.02em; color:var(--gold); }
+  .card h2 span { color:var(--muted); font-size:.95rem; overflow:hidden; text-overflow:ellipsis; }
+  .rows { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:space-around; gap:.4rem; }
+  .irow { display:grid; grid-template-columns:3.1rem minmax(0,1fr) auto; column-gap:.8rem; align-items:center; }
+  .tag { justify-self:start; padding:.2rem .6rem; border-radius:.5rem; font-weight:800; font-size:1rem; color:#07090f; }
+  .mid { min-width:0; display:flex; flex-direction:column; gap:.35rem; }
+  .bar { height:.7rem; border-radius:99px; background:rgba(255,255,255,.09); overflow:hidden; }
+  .bar i { display:block; height:100%; border-radius:inherit; background:var(--green); transition:width .9s cubic-bezier(.32,.72,0,1); }
+  .st-warn .bar i { background:var(--amber); } .st-low .bar i, .st-out .bar i { background:var(--red); }
+  .mid small { color:var(--muted); font-size:.88rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .left { text-align:right; line-height:1; min-width:3rem; }
+  .left b { display:block; font-family:var(--display); font-size:1.95rem; font-weight:800; letter-spacing:-.03em; }
+  .left small { color:var(--muted); font-size:.85rem; }
+  .st-warn .left b { color:var(--amber); } .st-low .left b, .st-out .left b { color:var(--red); }
+  .st-none { opacity:.5; }
+  .lows { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.2rem; }
+  .low { display:inline-flex; align-items:center; gap:.45rem; padding:.3rem .75rem .3rem .35rem; border-radius:99px; background:rgba(255,97,115,.12); border:1px solid rgba(255,97,115,.32); font-size:1.02rem; font-weight:600; }
+  .low .chip { font-size:.95rem; }
+  .low em { font-style:normal; color:#ff9aa6; }
+  .ok-note { color:var(--green); font-size:1.15rem; font-weight:600; }
+
+  .empty { margin:auto; text-align:center; }
+  .empty b { display:block; font-family:var(--display); font-size:2.6rem; font-weight:700; letter-spacing:-.02em; }
+  .empty p { margin-top:.6rem; color:var(--muted); font-size:1.2rem; }
+
+  /* ----- New-sale banner (sales page only) ----- */
+  #banner { position:fixed; left:50%; bottom:2rem; z-index:10; max-width:92vw; display:flex; align-items:center; gap:1.1rem; padding:.9rem 1.8rem; border-radius:99px; background:rgba(16,21,36,.97); border:1px solid rgba(255,200,74,.6); box-shadow:0 1.5rem 4rem rgba(0,0,0,.65); font-size:1.5rem; white-space:nowrap; transform:translate(-50%,calc(100% + 3rem)); transition:transform .75s cubic-bezier(.34,1.45,.64,1); }
+  #banner.show { transform:translate(-50%,0); }
+  #banner strong { font-family:var(--display); font-weight:800; letter-spacing:-.02em; }
+  #banner .amt { font-size:1.5rem; color:var(--gold); }
+
+  body.booting #frame, body.booting #banner { visibility:hidden; }
+  @media (prefers-reduced-motion:reduce) { .live i, .rep.hit, .rep li.fresh { animation:none; } #banner { transition:none; } }
+</style>
+</head>
+<body class="booting">
+<div id="frame">
+  <header>
+    <div><h1>Today's sales</h1><div class="sub" id="clock"></div></div>
+    <div class="live stale" id="live"><i></i><span id="liveTxt">Connecting</span></div>
+  </header>
+  <main id="stage"></main>
+</div>
+<div id="banner" role="status" aria-live="polite"></div>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzjrcitELGQeiKHPRjT9gPRzxq2p2hdqBUWifc-_RgvOK3YvTduBzEj_o684HOSTi0MlA/exec";
+const PAGE = "sales";
+const PRODUCT_NAMES = { TSUS:"Phone Systems", POSUS:"POS Systems", MAUS:"Merchant Accounts", PMUS:"Postage Meters", FSSUS:"Field Service Software", MSUS:"Medical Services", PEOUS:"PEO / HR Services", DMUS:"Websites", VTUS:"Vehicle Tracking", FCUS:"Fleet Fuel Cards", ASUS:"Accounting & Bookkeeping", BLUS:"Business Loans" };
+
+let data = { sales: [], inventory: [] }, lastKey = "", lastOk = 0, seen = null, fresh = {}, queue = [], bannerBusy = false;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const num = v => Number(v) || 0;
+const p2 = n => String(n).padStart(2, "0");
+const money = n => new Intl.NumberFormat("en-US", { style:"currency", currency:"USD" }).format(num(n));
+const moneyBig = n => { const [d, c] = Math.abs(num(n)).toFixed(2).split("."); return `${num(n) < 0 ? "-" : ""}$${Number(d).toLocaleString("en-US")}<small>.${c}</small>`; };
+function todayStr() { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; }
+function fmtTime(t) { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || "")); if (!m) return t ? String(t) : ""; const h = Number(m[1]); return `${h % 12 || 12}:${m[2]} ${h >= 12 ? "PM" : "AM"}`; }
+
+function chips(r) {
+  return [1, 2, 3].filter(n => r["product" + n]).map(n => {
+    const a = r["alter" + n];
+    return `<span class="chip ${a ? "a-" + String(a).toLowerCase() : ""}"><b>${esc(r["product" + n])}</b>${a ? `<i>${esc(a)}</i>` : ""}</span>`;
+  }).join("");
+}
+
+/* ---------- Sales ---------- */
+function salesView() {
+  const t = todayStr(), by = {};
+  data.sales.filter(r => String(r.date) === t).forEach(r => {
+    const k = String(r.rep || "Unassigned").trim() || "Unassigned";
+    const o = by[k] || (by[k] = { rep:k, units:0, rev:0, items:[] });
+    o.units += num(r.qty); o.rev += num(r.amount); o.items.push(r);
+  });
+  const reps = Object.values(by).sort((a, b) => b.rev - a.rev);
+  if (!reps.length) return `<div class="empty"><b>No sales yet today</b><p>The first one lands here the moment it is entered.</p></div>`;
+  const rev = reps.reduce((a, r) => a + r.rev, 0), units = reps.reduce((a, r) => a + r.units, 0);
+  const all = reps.flatMap(r => r.items), timed = all.filter(r => r.time).map(r => String(r.time)).sort();
+  const last = timed.length ? fmtTime(timed[timed.length - 1]) : "—";
+  const htk = all.reduce((n, r) => n + [1, 2, 3].filter(k => r["product" + k] && String(r["alter" + k]).toUpperCase() === "HTK").length, 0);
+  const place = ["first", "second", "third"];
+  return `<section class="hero sales">
+    <div class="stat main"><b>${moneyBig(rev)}</b><p>Revenue today</p></div>
+    <div class="stat"><b>${units}</b><p>Products sold</p></div>
+    <div class="stat htk"><b>${htk}</b><p>Total HTK today</p></div>
+    <div class="stat"><b>${reps.length}</b><p>${reps.length === 1 ? "Rep" : "Reps"} on the board</p></div>
+    <div class="stat"><b>${esc(last)}</b><p>Last sale</p></div>
+  </section>
+  <section class="reps">${reps.map((r, i) => {
+    const items = r.items.slice().reverse().slice(0, 30), share = rev > 0 ? Math.round(r.rev / rev * 100) : 0;
+    const hit = items.some(x => fresh[x.id] > Date.now());
+    return `<article class="rep ${place[i] || ""} ${hit ? "hit" : ""}" data-total="${r.items.length}">
+      <div class="rep-h"><span class="rank">${i + 1}</span><h2>${esc(r.rep)}</h2><div class="amt">${money(r.rev)}</div></div>
+      <div class="share"><i style="width:${share}%"></i></div>
+      <div class="meta"><span>${r.units} sold</span><span>${share}% of today's revenue</span></div>
+      <ul>${items.map(x => `<li class="${fresh[x.id] > Date.now() ? "fresh" : ""}"><span class="chips">${chips(x)}</span><span class="when"><b>${money(x.amount)}</b>${x.time ? `<em>${esc(fmtTime(x.time))}</em>` : ""}</span></li>`).join("")}</ul>
+      <div class="more"></div></article>`;
+  }).join("")}</section>`;
+}
+
+/* ---------- Inventory ---------- */
+function stateOf(exp, left) { if (exp <= 0) return "none"; if (left <= 0) return "out"; const f = left / exp; return f <= .1 ? "low" : f <= .25 ? "warn" : "ok"; }
+
+function inventoryView() {
+  if (!data.inventory.length) return `<div class="empty"><b>No inventory yet</b><p>Add expected counts on the Sales &amp; Inventory tab.</p></div>`;
+  const by = {}, flat = [];
+  data.inventory.forEach(r => {
+    const exp = num(r.expected), sold = num(r.sold), left = exp - sold;
+    const row = { p:r.product, a:r.alter, exp, sold, left, st:stateOf(exp, left) };
+    (by[r.product] = by[r.product] || []).push(row); flat.push(row);
+  });
+  const E = flat.reduce((a, r) => a + r.exp, 0), S = flat.reduce((a, r) => a + r.sold, 0), L = flat.reduce((a, r) => a + Math.max(0, r.left), 0);
+  const lows = flat.filter(r => r.st === "low" || r.st === "out").sort((a, b) => a.left - b.left);
+  const lowHtml = lows.length
+    ? `<div class="lows">${lows.slice(0, 5).map(r => `<span class="low"><span class="chip a-${String(r.a).toLowerCase()}"><b>${esc(r.p)}</b><i>${esc(r.a)}</i></span><em>${r.left <= 0 ? "sold out" : r.left + " left"}</em></span>`).join("")}${lows.length > 5 ? `<span class="low"><em>+${lows.length - 5} more</em></span>` : ""}</div>`
+    : `<div class="ok-note">Everything is well stocked</div>`;
+  return `<section class="hero stock">
+    <div class="stat main"><b>${L}</b><p>Units left to sell</p></div>
+    <div class="stat"><b>${S}<small> of ${E}</small></b><p>sold so far, ${E > 0 ? Math.round(S / E * 100) : 0}%. Each card shows sold/total.</p></div>
+    <div class="stat"><b style="font-size:1.35rem;font-weight:700">${lows.length ? (lows.length === 1 ? "1 item running low" : lows.length + " items running low") : "Stock check"}</b>${lowHtml}</div>
+  </section>
+  <section class="inv">${Object.keys(by).map(p => `<article class="card" data-rows="${by[p].length}"><h2><b>${esc(p)}</b><span>${esc(PRODUCT_NAMES[p] || "")}</span></h2><div class="rows">${by[p].map(r => {
+    const pct = r.exp > 0 ? Math.max(0, Math.min(100, r.left / r.exp * 100)) : 0;
+    return `<div class="irow st-${r.st}"><span class="tag a-${String(r.a).toLowerCase()}">${esc(r.a)}</span><div class="mid"><div class="bar"><i style="width:${pct}%"></i></div><small>${r.sold}/${r.exp}</small></div><div class="left"><b>${r.left}</b><small>${r.st === "out" ? "sold out" : "left"}</small></div></div>`;
+  }).join("")}</div></article>`).join("")}</section>`;
+}
+
+/* ---------- Layout: pick the column count that gives the roomiest cards, then trim rows that do not fit ---------- */
+function layout() {
+  const g = $("stage").querySelector(".reps, .inv");
+  if (!g) return;
+  const n = g.children.length, w = g.clientWidth, h = g.clientHeight;
+  if (!n || !w || !h) return;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, gap = 1.15 * rem;
+  const isReps = g.classList.contains("reps");
+  const target = isReps ? 1.0 : 1.35;
+  const minW = (isReps ? 16 : 12.5) * rem;
+  const maxRows = isReps ? 0 : Math.max(...Array.from(g.children).map(c => Number(c.dataset.rows) || 2));
+  const minH = isReps ? 0 : (5.6 + 2.55 * maxRows) * rem;
+  let best = 1, bestScore = Infinity;
+  for (let c = 1; c <= n; c++) {
+    const rows = Math.ceil(n / c), cw = (w - gap * (c - 1)) / c, ch = (h - gap * (rows - 1)) / rows;
+    let score = Math.abs(Math.log((cw / ch) / target)) + (c * rows - n) / n;
+    if (cw < minW) score += 4 + (minW - cw) / rem;
+    if (ch < minH) score += 4 + (minH - ch) / rem;
+    if (score < bestScore) { bestScore = score; best = c; }
+  }
+  g.style.gridTemplateColumns = `repeat(${best}, minmax(0, 1fr))`;
+  g.style.gridTemplateRows = `repeat(${Math.ceil(n / best)}, minmax(0, 1fr))`;
+}
+function fit() {
+  document.querySelectorAll(".rep").forEach(card => {
+    const ul = card.querySelector("ul"), total = Number(card.dataset.total) || 0, more = card.querySelector(".more");
+    while (ul.scrollHeight > ul.clientHeight + 1 && ul.children.length > 1) ul.lastElementChild.remove();
+    const hidden = total - ul.children.length;
+    more.textContent = hidden > 0 ? `+${hidden} earlier ${hidden === 1 ? "sale" : "sales"}` : "";
+  });
+}
+
+function render() {
+  $("clock").textContent = new Date().toLocaleDateString(undefined, { weekday:"long", month:"long", day:"numeric" });
+  $("stage").innerHTML = PAGE === "inventory" ? inventoryView() : salesView();
+  layout(); fit();
+}
+
+/* ---------- New-sale banner ---------- */
+function nextBanner() {
+  if (bannerBusy || !queue.length) return;
+  const r = queue.shift(), b = $("banner");
+  bannerBusy = true;
+  b.innerHTML = `<strong>${esc(String(r.rep || "Someone").trim() || "Someone")}</strong><span>closed a sale</span><span class="chips">${chips(r)}</span><span class="amt">${money(r.amount)}</span>`;
+  b.classList.add("show");
+  setTimeout(() => { b.classList.remove("show"); setTimeout(() => { bannerBusy = false; nextBanner(); }, 900); }, 7000);
+}
+function trackNew() {
+  const t = todayStr(), today = data.sales.filter(r => String(r.date) === t && r.id);
+  if (seen === null) { seen = new Set(today.map(r => String(r.id))); return; }
+  today.forEach(r => {
+    const id = String(r.id);
+    if (seen.has(id)) return;
+    seen.add(id); fresh[id] = Date.now() + 9000;
+    if (PAGE === "sales") queue.push(r);
+  });
+  nextBanner();
+}
+
+/* ---------- Data ---------- */
+async function poll() {
+  try {
+    const d = await (await fetch(SCRIPT_URL + "?action=sales_data&_=" + Date.now())).json();
+    data = { sales: d.sales || [], inventory: d.inventory || [] };
+    lastOk = Date.now();
+    trackNew();
+    const key = JSON.stringify(data);
+    if (key !== lastKey) { lastKey = key; render(); }
+    document.body.classList.remove("booting");
+  } catch (e) { /* keep showing the last good data */ }
+}
+function status() {
+  const ok = lastOk && Date.now() - lastOk < 35000;
+  $("live").classList.toggle("stale", !ok);
+  $("liveTxt").textContent = !lastOk ? "Connecting" : ok ? "Live · updated " + new Date(lastOk).toLocaleTimeString([], { hour:"numeric", minute:"2-digit" }) : "Reconnecting, showing the last numbers";
+}
+
+poll(); setInterval(poll, 10000);
+setInterval(render, 60000);   // midnight rollover: "today" changes
+setInterval(status, 1000);
+let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(render, 150); });
+</script>
+</body>
+</html>
